@@ -1,0 +1,49 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Package source zip
+        run: git archive --format=zip --output "${GITHUB_REPOSITORY#*/}-src.zip" HEAD
+
+      - name: Release
+        if: contains(github.event.head_commit.message, '[release]')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: Circle Launcher v1.0
+          body: |
+            Circle Launcher: a clean Android home launcher.
+
+            - Big live clock and date on the home screen
+            - Every installed app in a 4-column grid, alphabetical
+            - Tap to launch, long-press for the app's system info page
+            - Circle app icons, wallpaper shows through
+            - No ads, no analytics, no permissions beyond listing apps
+
+            Debug-signed build.
+          files: |
+            app/build/outputs/apk/debug/*.apk
+            *-src.zip
